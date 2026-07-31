@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鮮蔬果市集 - 新鮮蔬菜水果線上採購</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#10B981">
+    <meta name="description" content="購買最新鮮的蔬菜與水果，產地直送。">
+    <link rel="apple-touch-icon" href="https://placehold.co/192x192/10B981/ffffff?text=FPM">
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-JQEE2PLNR8"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-JQEE2PLNR8');
+    </script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#10B981', // Emerald 500
+                        secondary: '#F59E0B', // Amber 500
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Custom Scrollbar for Cart */
+        .cart-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .cart-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .cart-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .cart-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Toast Animation */
+        .toast-enter {
+            animation: slideInRight 0.3s ease-out forwards;
+        }
+        .toast-leave {
+            animation: slideOutRight 0.3s ease-in forwards;
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOutRight {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+
+        /* Modal Overlay */
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+        
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800 antialiased selection:bg-primary selection:text-white">
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center">
+                    <i class="fa-solid fa-leaf text-primary text-2xl mr-2"></i>
+                    <h1 class="font-bold text-xl tracking-tight text-gray-900">鮮蔬果市集</h1>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <!-- Install App Button (Hidden by default, shown via JS if PWA is installable) -->
+                    <button id="installAppBtn" class="hidden md:flex items-center text-sm font-medium text-primary hover:text-primary/80 transition-colors">
+                        <i class="fa-solid fa-download mr-1"></i> 安裝 App
+                    </button>
+
+                    <!-- Cart Button -->
+                    <button id="cartBtn" class="relative p-2 text-gray-600 hover:text-primary transition-colors focus:outline-none" aria-label="打開購物車">
+                        <i class="fa-solid fa-cart-shopping text-xl"></i>
+                        <span id="cartBadge" class="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white transform translate-x-1/4 -translate-y-1/4 bg-red-500 rounded-full hidden">
+                            0
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Hero Section -->
+        <div class="bg-primary/10 rounded-2xl p-6 sm:p-10 mb-10 flex flex-col md:flex-row items-center justify-between">
+            <div class="mb-6 md:mb-0 md:mr-8 text-center md:text-left">
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-4">產地直送，新鮮每一天</h2>
+                <p class="text-lg text-gray-600 mb-6">嚴選在地小農，提供最營養、最安心的當季蔬果。今天訂購，明天送達。</p>
+                <a href="#products" class="inline-block bg-primary text-white font-semibold px-6 py-3 rounded-lg shadow-md hover:bg-emerald-600 transition-colors">
+                    開始選購
+                </a>
+            </div>
+            <div class="hidden md:block w-1/3">
+                <img src="https://placehold.co/400x300/10B981/ffffff?text=Fresh+Produce" alt="新鮮蔬果" class="rounded-xl shadow-lg object-cover w-full h-auto">
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="flex flex-wrap gap-2 mb-8 justify-center sm:justify-start">
+            <button class="filter-btn active px-4 py-2 rounded-full text-sm font-medium bg-primary text-white shadow" data-category="all">全部商品</button>
+            <button class="filter-btn px-4 py-2 rounded-full text-sm font-medium bg-white text-gray-600 hover:bg-gray-100 border border-gray-200" data-category="vegetable">新鮮蔬菜</button>
+            <button class="filter-btn px-4 py-2 rounded-full text-sm font-medium bg-white text-gray-600 hover:bg-gray-100 border border-gray-200" data-category="fruit">當季水果</button>
+        </div>
+
+        <!-- Product Grid -->
+        <div id="products" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <!-- Products will be dynamically inserted here -->
+        </div>
+    </main>
+
+    <!-- Cart Sidebar (Slide-over) -->
+    <div id="cartSidebar" class="fixed inset-0 overflow-hidden z-50 hidden" aria-labelledby="slide-over-title" role="dialog" aria-modal="true">
+        <div class="absolute inset-0 overflow-hidden">
+            <!-- Background Overlay -->
+            <div id="cartOverlay" class="absolute inset-0 bg-gray-500 bg-opacity-75 transition-opacity opacity-0" aria-hidden="true"></div>
+
+            <div class="pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10">
+                <!-- Slide-over panel -->
+                <div id="cartPanel" class="pointer-events-auto w-screen max-w-md transform transition ease-in-out duration-300 translate-x-full">
+                    <div class="flex h-full flex-col bg-white shadow-xl">
+                        <!-- Cart Header -->
+                        <div class="flex-1 overflow-y-auto cart-scroll py-6 px-4 sm:px-6">
+                            <div class="flex items-start justify-between">
+                                <h2 class="text-lg font-medium text-gray-900" id="slide-over-title">購物車</h2>
+                                <div class="ml-3 flex h-7 items-center">
+                                    <button type="button" id="closeCartBtn" class="relative -m-2 p-2 text-gray-400 hover:text-gray-500 focus:outline-none">
+                                        <span class="absolute -inset-0.5"></span>
+                                        <span class="sr-only">關閉面板</span>
+                                        <i class="fa-solid fa-xmark text-xl"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Cart Items List -->
+                            <div class="mt-8">
+                                <div class="flow-root">
+                                    <ul id="cartItemsList" role="list" class="-my-6 divide-y divide-gray-200">
+                                        <!-- Cart items will be injected here -->
+                                        <li id="emptyCartMessage" class="py-6 flex justify-center text-gray-500 text-sm">
+                                            您的購物車是空的。
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cart Footer -->
+                        <div class="border-t border-gray-200 px-4 py-6 sm:px-6">
+                            <div class="flex justify-between text-base font-medium text-gray-900">
+                                <p>總計</p>
+                                <p id="cartTotal">NT$0</p>
+                            </div>
+                            <p class="mt-0.5 text-sm text-gray-500">結帳時計算運費與稅金。</p>
+                            <div class="mt-6">
+                                <button id="checkoutBtn" class="flex w-full items-center justify-center rounded-md border border-transparent bg-primary px-6 py-3 text-base font-medium text-white shadow-sm hover:bg-emerald-600 disabled:bg-gray-400 disabled:cursor-not-allowed" disabled>
+                                    前往結帳
+                                </button>
+                            </div>
+                            <div class="mt-6 flex justify-center text-center text-sm text-gray-500">
+                                <p>
+                                    或
+                                    <button type="button" class="font-medium text-primary hover:text-emerald-500" id="continueShoppingBtn">
+                                        繼續選購
+                                        <span aria-hidden="true"> &rarr;</span>
+                                    </button>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Detail Modal -->
+    <div id="productModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex min-h-screen items-end justify-center px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <!-- Modal Overlay -->
+            <div id="modalOverlay" class="fixed inset-0 modal-overlay transition-opacity opacity-0" aria-hidden="true"></div>
+
+            <span class="hidden sm:inline-block sm:h-screen sm:align-middle" aria-hidden="true">&#8203;</span>
+
+            <!-- Modal Panel -->
+            <div id="modalPanel" class="inline-block transform overflow-hidden rounded-xl bg-white text-left align-bottom shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-2xl sm:align-middle opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
+                <div class="absolute top-0 right-0 pt-4 pr-4">
+                    <button type="button" id="closeModalBtn" class="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+                        <span class="sr-only">Close</span>
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <div class="sm:flex sm:items-start" id="modalContent">
+                        <!-- Modal content injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <!-- Script -->
+    <script>
+        // --- Mock Data ---
+        const products = [
+            {
+                id: "p_001",
+                name: "有機高麗菜",
+                price: 65,
+                category: "vegetable",
+                origin: "台灣 雲林西螺",
+                nutrition: "富含維生素C、維生素K、膳食纖維、葉酸",
+                image: "https://image.pollinations.ai/prompt/A%20fresh%20organic%20green%20cabbage%20on%20a%20clean%20background,%20realistic%20food%20photography,%20high%20resolution?width=800&height=600&nologo=true",
+                description: "嚴選有機栽培，口感清脆甘甜，無農藥殘留，適合清炒或煮湯。"
+            },
+            {
+                id: "p_002",
+                name: "屏東愛文芒果",
+                price: 350,
+                category: "fruit",
+                origin: "台灣 屏東枋山",
+                nutrition: "高維生素A、維生素C、β-胡蘿蔔素",
+                image: "https://images.unsplash.com/photo-1601493700631-2b16ec4b4716?w=500&auto=format&fit=crop&q=60",
+                description: "在欉紅採收，香氣濃郁，果肉細緻多汁，甜度極高，夏日必備聖品。"
+            },
+            {
+                id: "p_003",
+                name: "翠玉小黃瓜",
+                price: 65,
+                category: "vegetable",
+                origin: "台灣 彰化溪州",
+                nutrition: "高水分、低熱量、維生素C、鉀",
+                image: "https://images.unsplash.com/photo-1604977042946-1eecc30f269e?w=500&auto=format&fit=crop&q=60",
+                description: "溫室無毒栽培，皮薄脆嫩，清涼解暑，適合涼拌或生食。"
+            },
+            {
+                id: "p_004",
+                name: "大湖草莓",
+                price: 280,
+                category: "fruit",
+                origin: "台灣 苗栗大湖",
+                nutrition: "極高維生素C、花青素、膳食纖維",
+                image: "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?w=500&auto=format&fit=crop&q=60",
+                description: "顆顆紅潤飽滿，酸甜適中，香氣撲鼻，新鮮採摘直送。"
+            },
+            {
+                id: "p_005",
+                name: "在地牛番茄",
+                price: 85,
+                category: "vegetable",
+                origin: "台灣 嘉義太保",
+                nutrition: "茄紅素、維生素C、鉀、膳食纖維",
+                image: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=500&auto=format&fit=crop&q=60",
+                description: "色澤紅潤，肉質豐厚，酸甜平衡，適合燉煮或做沙拉。"
+            },
+            {
+                id: "p_006",
+                name: "燕巢芭樂",
+                price: 80,
+                category: "fruit",
+                origin: "台灣 高雄燕巢",
+                nutrition: "超高維生素C、高膳食纖維、低GI",
+                image: "https://image.pollinations.ai/prompt/Fresh%20guava%20fruits%20in%20a%20wooden%20basket%20in%20an%20orchard,%20realistic%20high%20quality%20photography?width=800&height=600&nologo=true",
+                description: "果肉爽脆，甜度適中帶有微酸風味，營養價值極高，健康首選。"
+            },
+            {
+                id: "p_007",
+                name: "鮮脆青花菜",
+                price: 95,
+                category: "vegetable",
+                origin: "台灣 南投埔里",
+                nutrition: "維生素C、維生素K、葉酸、膳食纖維",
+                image: "https://images.unsplash.com/photo-1459411621453-7b03977f4bfc?w=500&auto=format&fit=crop&q=60",
+                description: "花蕾緊密，色澤翠綠，營養豐富的超級食物。"
+            },
+            {
+                id: "p_008",
+                name: "巨峰葡萄",
+                price: 150,
+                category: "fruit",
+                origin: "台灣 彰化大村",
+                nutrition: "花青素、鐵質、維生素B群",
+                image: "https://image.pollinations.ai/prompt/A%20bunch%20of%20fresh%20dark%20purple%20kyoho%20grapes%20on%20the%20vine,%20realistic%20food%20photography,%20high%20detail?width=800&height=600&nologo=true",
+                description: "果粒碩大，果粉均勻，酸甜多汁，散發特有果香。"
+            }
+        ];
+
+        let cart = [];
+
+        // --- DOM Elements ---
+        const productsContainer = document.getElementById('products');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const cartBtn = document.getElementById('cartBtn');
+        const cartBadge = document.getElementById('cartBadge');
+        
+        // Cart Sidebar Elements
+        const cartSidebar = document.getElementById('cartSidebar');
+        const cartOverlay = document.getElementById('cartOverlay');
+        const cartPanel = document.getElementById('cartPanel');
+        const closeCartBtn = document.getElementById('closeCartBtn');
+        const cartItemsList = document.getElementById('cartItemsList');
+        const emptyCartMessage = document.getElementById('emptyCartMessage');
+        const cartTotalEl = document.getElementById('cartTotal');
+        const continueShoppingBtn = document.getElementById('continueShoppingBtn');
+        const checkoutBtn = document.getElementById('checkoutBtn');
+
+        // Modal Elements
+        const productModal = document.getElementById('productModal');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const modalPanel = document.getElementById('modalPanel');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const modalContent = document.getElementById('modalContent');
+
+        const toastContainer = document.getElementById('toastContainer');
+        const installAppBtn = document.getElementById('installAppBtn');
+
+        // Format Currency
+        const formatPrice = (price) => {
+            return `NT$${price.toLocaleString()}`;
+        };
+
+        // Render Product Card
+        const renderProductCard = (product) => {
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow duration-300 flex flex-col h-full cursor-pointer group';
+            card.onclick = () => openProductModal(product); // Click whole card to view item
+            
+            card.innerHTML = `
+                <div class="relative overflow-hidden aspect-[4/3]">
+                    <img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500">
+                    <div class="absolute top-3 right-3 bg-white/90 backdrop-blur text-xs font-semibold px-2 py-1 rounded shadow-sm text-gray-700">
+                        ${product.category === 'vegetable' ? '<i class="fa-solid fa-leaf text-green-500 mr-1"></i>蔬菜' : '<i class="fa-solid fa-apple-whole text-red-500 mr-1"></i>水果'}
+                    </div>
+                </div>
+                <div class="p-5 flex flex-col flex-grow">
+                    <h3 class="text-lg font-bold text-gray-900 mb-1 group-hover:text-primary transition-colors">${product.name}</h3>
+                    <p class="text-sm text-gray-500 mb-1 flex items-center">
+                        <i class="fa-solid fa-location-dot text-gray-400 mr-1"></i> ${product.origin}
+                    </p>
+                    <p class="text-xs text-gray-500 mb-2 flex flex-wrap gap-1 items-start">
+                        <i class="fa-solid fa-heart-pulse text-red-400 mr-1 mt-0.5"></i>
+                        <span class="flex-1 leading-relaxed text-gray-600">${product.nutrition}</span>
+                    </p>
+                    <div class="mt-auto pt-4 flex items-center justify-between border-t border-gray-50">
+                        <span class="text-xl font-bold text-gray-900">${formatPrice(product.price)}</span>
+                        <button class="add-to-cart-btn bg-gray-100 hover:bg-primary hover:text-white text-gray-700 w-10 h-10 rounded-full flex items-center justify-center transition-colors focus:outline-none" aria-label="加入購物車" onclick="event.stopPropagation(); handleAddToCart('${product.id}')">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            return card;
+        };
+
+        // Render Products List
+        const renderProducts = (category = 'all') => {
+            productsContainer.innerHTML = '';
+            const filteredProducts = category === 'all' 
+                ? products 
+                : products.filter(p => p.category === category);
+            
+            filteredProducts.forEach(product => {
+                productsContainer.appendChild(renderProductCard(product));
+            });
+        };
+
+        // Update Cart Badge
+        const updateCartBadge = () => {
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            if (totalItems > 0) {
+                cartBadge.textContent = totalItems > 99 ? '99+' : totalItems;
+                cartBadge.classList.remove('hidden');
+                checkoutBtn.disabled = false;
+            } else {
+                cartBadge.classList.add('hidden');
+                checkoutBtn.disabled = true;
+            }
+        };
+
+        // Render Cart Items in Sidebar
+        const renderCartItems = () => {
+            cartItemsList.innerHTML = '';
+            let totalPrice = 0;
+
+            if (cart.length === 0) {
+                cartItemsList.appendChild(emptyCartMessage);
+                emptyCartMessage.classList.remove('hidden');
+            } else {
+                emptyCartMessage.classList.add('hidden');
+                
+                cart.forEach(item => {
+                    totalPrice += item.price * item.quantity;
+                    const li = document.createElement('li');
+                    li.className = 'flex py-6';
+                    li.innerHTML = `
+                        <div class="h-24 w-24 flex-shrink-0 overflow-hidden rounded-md border border-gray-200">
+                            <img src="${item.image}" alt="${item.name}" class="h-full w-full object-cover object-center">
+                        </div>
+                        <div class="ml-4 flex flex-1 flex-col">
+                            <div>
+                                <div class="flex justify-between text-base font-medium text-gray-900">
+                                    <h3>${item.name}</h3>
+                                    <p class="ml-4">${formatPrice(item.price * item.quantity)}</p>
+                                </div>
+                                <p class="mt-1 text-sm text-gray-500">${formatPrice(item.price)} / 件</p>
+                            </div>
+                            <div class="flex flex-1 items-end justify-between text-sm">
+                                <div class="flex items-center border border-gray-300 rounded">
+                                    <button onclick="updateQuantity('${item.id}', -1)" class="px-2 py-1 text-gray-600 hover:bg-gray-100">-</button>
+                                    <span class="px-2 py-1 font-medium text-gray-900">${item.quantity}</span>
+                                    <button onclick="updateQuantity('${item.id}', 1)" class="px-2 py-1 text-gray-600 hover:bg-gray-100">+</button>
+                                </div>
+                                <div class="flex">
+                                    <button type="button" onclick="handleRemoveFromCart('${item.id}')" class="font-medium text-red-500 hover:text-red-600">移除</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    cartItemsList.appendChild(li);
+                });
+            }
+
+            cartTotalEl.textContent = formatPrice(totalPrice);
+        };
+
+        // Add to Cart
+        const addToCart = (product, quantity = 1) => {
+            const existingItem = cart.find(item => item.id === product.id);
+            if (existingItem) {
+                existingItem.quantity += quantity;
+            } else {
+                cart.push({ ...product, quantity: quantity });
+            }
+            updateCartBadge();
+            renderCartItems();
+            showToast(`已將 ${product.name} 加入購物車`, 'success');
+        };
+
+        // Update Quantity
+        window.updateQuantity = (productId, change) => {
+            const item = cart.find(item => item.id === productId);
+            if (item) {
+                item.quantity += change;
+                if (item.quantity <= 0) {
+                    handleRemoveFromCart(productId);
+                } else {
+                    updateCartBadge();
+                    renderCartItems();
+                }
+            }
+        };
+
+        // Remove from Cart (Core logic)
+        const removeFromCart = (productId) => {
+            cart = cart.filter(item => item.id !== productId);
+            updateCartBadge();
+            renderCartItems();
+        };
+
+        // Helper to format item for GA4
+        const formatGA4Item = (product, quantity = 1) => {
+            return {
+                item_id: product.id,
+                item_name: product.name,
+                item_category: product.category,
+                price: product.price,
+                quantity: quantity
+            };
+        };
+
+        // 1. GA4 Event: view_item
+        const trackViewItem = (product) => {
+            gtag("event", "view_item", {
+                currency: "TWD",
+                value: product.price,
+                items: [formatGA4Item(product)]
+            });
+            console.log("GA4 Event tracked: view_item", product.name);
+        };
+
+        // 2. GA4 Event: add_to_cart
+        const trackAddToCart = (product, quantity = 1) => {
+            gtag("event", "add_to_cart", {
+                currency: "TWD",
+                value: product.price * quantity,
+                items: [formatGA4Item(product, quantity)]
+            });
+            console.log("GA4 Event tracked: add_to_cart", product.name, quantity);
+        };
+
+        // 3. GA4 Event: view_cart
+        const trackViewCart = () => {
+            const totalValue = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const ga4Items = cart.map(item => formatGA4Item(item, item.quantity));
+            
+            gtag("event", "view_cart", {
+                currency: "TWD",
+                value: totalValue,
+                items: ga4Items
+            });
+            console.log("GA4 Event tracked: view_cart", totalValue);
+        };
+
+        // 4. GA4 Event: remove_from_cart
+        const trackRemoveFromCart = (item) => {
+             gtag("event", "remove_from_cart", {
+                currency: "TWD",
+                value: item.price * item.quantity,
+                items: [formatGA4Item(item, item.quantity)]
+            });
+             console.log("GA4 Event tracked: remove_from_cart", item.name);
+        };
+
+        // Wrapper for Add to Cart Button Click
+        window.handleAddToCart = (productId) => {
+            const product = products.find(p => p.id === productId);
+            if (product) {
+                addToCart(product);
+                trackAddToCart(product); // Trigger GA4 Event
+            }
+        };
+
+        // Wrapper for Remove from Cart Button Click
+        window.handleRemoveFromCart = (productId) => {
+            const itemToRemove = cart.find(item => item.id === productId);
+            if (itemToRemove) {
+                removeFromCart(productId);
+                trackRemoveFromCart(itemToRemove); // Trigger GA4 Event
+                showToast(`已移除 ${itemToRemove.name}`, 'info');
+            }
+        };
+
+        // Filter Logic
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                // Update active state
+                filterBtns.forEach(b => {
+                    b.classList.remove('bg-primary', 'text-white');
+                    b.classList.add('bg-white', 'text-gray-600');
+                });
+                e.target.classList.remove('bg-white', 'text-gray-600');
+                e.target.classList.add('bg-primary', 'text-white');
+
+                // Filter products
+                const category = e.target.getAttribute('data-category');
+                renderProducts(category);
+            });
+        });
+
+        // Cart Sidebar Interactions
+        const openCart = () => {
+            cartSidebar.classList.remove('hidden');
+            // Small delay to allow display:block to apply before animating opacity/transform
+            setTimeout(() => {
+                cartOverlay.classList.remove('opacity-0');
+                cartOverlay.classList.add('opacity-100');
+                cartPanel.classList.remove('translate-x-full');
+                cartPanel.classList.add('translate-x-0');
+            }, 10);
+            renderCartItems();
+            
+            // Trigger GA4 Event: view_cart when cart is opened
+            trackViewCart(); 
+        };
+
+        const closeCart = () => {
+            cartOverlay.classList.remove('opacity-100');
+            cartOverlay.classList.add('opacity-0');
+            cartPanel.classList.remove('translate-x-0');
+            cartPanel.classList.add('translate-x-full');
+            
+            // Wait for animation to finish before hiding element
+            setTimeout(() => {
+                cartSidebar.classList.add('hidden');
+            }, 300);
+        };
+
+        cartBtn.addEventListener('click', openCart);
+        closeCartBtn.addEventListener('click', closeCart);
+        continueShoppingBtn.addEventListener('click', closeCart);
+        cartOverlay.addEventListener('click', closeCart);
+
+
+        // Product Modal Interactions
+        const openProductModal = (product) => {
+            // Trigger GA4 Event: view_item when modal is opened
+            trackViewItem(product);
+
+            modalContent.innerHTML = `
+                <div class="sm:flex sm:items-start w-full">
+                    <div class="mx-auto flex h-48 w-full flex-shrink-0 items-center justify-center rounded-lg sm:mx-0 sm:h-64 sm:w-1/2 overflow-hidden bg-gray-100">
+                        <img src="${product.image}" alt="${product.name}" class="object-cover w-full h-full">
+                    </div>
+                    <div class="mt-4 sm:mt-0 sm:ml-6 text-left w-full sm:w-1/2 flex flex-col">
+                        <div class="mb-1 flex items-center justify-between">
+                            <h3 class="text-2xl font-bold leading-6 text-gray-900" id="modal-title">${product.name}</h3>
+                            <span class="text-sm font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded">${product.category === 'vegetable' ? '蔬菜' : '水果'}</span>
+                        </div>
+                        <div class="mt-2">
+                            <p class="text-xl font-bold text-primary">${formatPrice(product.price)}</p>
+                            <p class="text-sm text-gray-500 mt-2 flex items-center">
+                                <i class="fa-solid fa-location-dot text-gray-400 mr-2"></i>產地：<span class="text-gray-800">${product.origin}</span>
+                            </p>
+                            <p class="text-sm text-gray-500 mt-1 flex items-start">
+                                <i class="fa-solid fa-heart-pulse text-red-400 mr-2 mt-0.5"></i>
+                                <span>營養：<span class="text-gray-800">${product.nutrition}</span></span>
+                            </p>
+                            <div class="mt-4 border-t pt-4">
+                                <p class="text-sm text-gray-600">${product.description}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 flex flex-col sm:flex-row gap-3">
+                             <div class="flex items-center border border-gray-300 rounded-md bg-white">
+                                <button type="button" id="modalQtyMinus" class="px-4 py-2 text-gray-600 hover:bg-gray-100">-</button>
+                                <input type="number" id="modalQtyInput" value="1" min="1" class="w-16 text-center focus:outline-none focus:ring-0 font-medium border-0 p-0">
+                                <button type="button" id="modalQtyPlus" class="px-4 py-2 text-gray-600 hover:bg-gray-100">+</button>
+                            </div>
+                            <button type="button" id="modalAddToCartBtn" class="flex-1 inline-flex w-full justify-center rounded-md border border-transparent bg-primary px-4 py-2 text-base font-medium text-white shadow-sm hover:bg-emerald-600 focus:outline-none sm:text-sm items-center">
+                                <i class="fa-solid fa-cart-plus mr-2"></i> 加入購物車
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Modal Logic
+            const qtyInput = document.getElementById('modalQtyInput');
+            document.getElementById('modalQtyMinus').onclick = () => {
+                if (qtyInput.value > 1) qtyInput.value = parseInt(qtyInput.value) - 1;
+            };
+            document.getElementById('modalQtyPlus').onclick = () => {
+                qtyInput.value = parseInt(qtyInput.value) + 1;
+            };
+            
+            document.getElementById('modalAddToCartBtn').onclick = () => {
+                const qty = parseInt(qtyInput.value);
+                addToCart(product, qty);
+                trackAddToCart(product, qty); // GA4 Add to cart with specific quantity
+                closeModal();
+            };
+
+            // Show Modal
+            productModal.classList.remove('hidden');
+            setTimeout(() => {
+                modalOverlay.classList.remove('opacity-0');
+                modalOverlay.classList.add('opacity-100');
+                modalPanel.classList.remove('opacity-0', 'translate-y-4', 'sm:translate-y-0', 'sm:scale-95');
+                modalPanel.classList.add('opacity-100', 'translate-y-0', 'sm:scale-100');
+            }, 10);
+        };
+
+        const closeModal = () => {
+            modalOverlay.classList.remove('opacity-100');
+            modalOverlay.classList.add('opacity-0');
+            modalPanel.classList.remove('opacity-100', 'translate-y-0', 'sm:scale-100');
+            modalPanel.classList.add('opacity-0', 'translate-y-4', 'sm:translate-y-0', 'sm:scale-95');
+            
+            setTimeout(() => {
+                productModal.classList.add('hidden');
+            }, 300);
+        };
+
+        closeModalBtn.addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', closeModal);
+
+        // Toast Notification System
+        const showToast = (message, type = 'success') => {
+            const toast = document.createElement('div');
+            const icon = type === 'success' ? '<i class="fa-solid fa-circle-check text-green-500"></i>' : '<i class="fa-solid fa-circle-info text-blue-500"></i>';
+            toast.className = `bg-white border-l-4 ${type === 'success' ? 'border-green-500' : 'border-blue-500'} shadow-lg rounded p-4 flex items-center gap-3 toast-enter min-w-[250px]`;
+            toast.innerHTML = `
+                ${icon}
+                <span class="text-sm font-medium text-gray-800">${message}</span>
+            `;
+            
+            toastContainer.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove('toast-enter');
+                toast.classList.add('toast-leave');
+                setTimeout(() => {
+                    if (toastContainer.contains(toast)) {
+                        toastContainer.removeChild(toast);
+                    }
+                }, 300); // Wait for animation
+            }, 3000);
+        };
+
+        // PWA Install Prompt Logic
+        let deferredPrompt;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Prevent Chrome 67 and earlier from automatically showing the prompt
+            e.preventDefault();
+            // Stash the event so it can be triggered later.
+            deferredPrompt = e;
+            // Update UI to notify the user they can add to home screen
+            installAppBtn.classList.remove('hidden');
+            installAppBtn.classList.add('flex'); // maintain flex layout
+        });
+
+        installAppBtn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                // Show the install prompt
+                deferredPrompt.prompt();
+                // Wait for the user to respond to the prompt
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    console.log('User accepted the install prompt');
+                    // Send GA4 Event for App Install (Bonus)
+                    gtag('event', 'app_install_accepted', {
+                        app_name: '鮮蔬果市集'
+                    });
+                } else {
+                    console.log('User dismissed the install prompt');
+                }
+                // We've used the prompt, and can't use it again, throw it away
+                deferredPrompt = null;
+                installAppBtn.classList.add('hidden');
+            }
+        });
+
+        window.addEventListener('appinstalled', () => {
+            // Hide the app-provided install promotion
+            installAppBtn.classList.add('hidden');
+            // Clear the deferredPrompt so it can be garbage collected
+            deferredPrompt = null;
+            console.log('PWA was installed');
+        });
+
+        // Initialize
+        renderProducts();
+
+    </script>
+</body>
+</html>
